@@ -45,27 +45,20 @@ const allowedBots = [
   'LinkedInBot'
 ]
 
-export function middleware(request: NextRequest) {
-  const userAgent = request.headers.get('user-agent') || ''
+// Lowercased once at load instead of on every request
+const blockedPatterns = blockedUserAgents.map(bot => bot.toLowerCase())
+const allowedPatterns = allowedBots.map(bot => bot.toLowerCase())
 
-  // Skip bot detection for API routes - they should be handled separately
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    const response = NextResponse.next()
-    return response
-  }
+// Only blocks unwanted bots. Security headers (including the CSP) are set in
+// next.config.ts so they don't need to be added here on every request.
+export function middleware(request: NextRequest) {
+  const userAgent = (request.headers.get('user-agent') || '').toLowerCase()
 
   // Check if the user agent contains any blocked patterns
-  const isBlockedBot = blockedUserAgents.some(bot =>
-    userAgent.toLowerCase().includes(bot.toLowerCase())
-  )
-
-  // Check if it's an allowed search engine bot
-  const isAllowedBot = allowedBots.some(bot =>
-    userAgent.toLowerCase().includes(bot.toLowerCase())
-  )
+  const isBlockedBot = blockedPatterns.some(bot => userAgent.includes(bot))
 
   // Block AI crawlers and scrapers but allow search engines
-  if (isBlockedBot && !isAllowedBot) {
+  if (isBlockedBot && !allowedPatterns.some(bot => userAgent.includes(bot))) {
     console.log('Blocked bot detected:', userAgent)
     return new NextResponse('Access Denied - Bot Protection Active', {
       status: 403,
@@ -74,37 +67,8 @@ export function middleware(request: NextRequest) {
       }
     })
   }
-  
-  // Create response with security headers
-  const response = NextResponse.next()
-  
-  // Security headers
-  response.headers.set('X-Content-Type-Options', 'nosniff')
-  response.headers.set('X-Frame-Options', 'DENY')
-  response.headers.set('X-XSS-Protection', '1; mode=block')
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-  
-  // Content Security Policy - More permissive for search engines
-  response.headers.set(
-    'Content-Security-Policy',
-    "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.rybbit.io https://va.vercel-scripts.com https://vercel.live; " +
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src 'self' https://fonts.gstatic.com; " +
-    "img-src 'self' data: https: blob:; " +
-    "connect-src 'self' https://app.rybbit.io https://vitals.vercel-insights.com https://vercel.live; " +
-    "frame-ancestors 'none'; " +
-    "object-src 'none'; " +
-    "base-uri 'self';"
-  )
-  
-  // Add cache control for static assets
-  if (request.nextUrl.pathname.startsWith('/_next/static/')) {
-    response.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
-  }
-  
-  return response
+
+  return NextResponse.next()
 }
 
 export const config = {

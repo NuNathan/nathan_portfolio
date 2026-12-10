@@ -20,7 +20,8 @@ interface ProjectSlideProps {
     views?: number;
     readTime?: string;
     slug?: string;
-    source?: 'projects' | 'blog'; // Add source prop to avoid usePathname hydration issues
+    /** @deprecated no longer used; kept so existing callers still compile */
+    source?: 'projects' | 'blog';
 }
 
 export default function ProjectSlide({
@@ -34,15 +35,16 @@ export default function ProjectSlide({
     views = 0,
     readTime,
     slug,
-    source = 'blog' // Default to blog to avoid hydration issues
 }: ProjectSlideProps) {
-    const href = slug ? `/main/blog/${slug}?from=${source}` : '#';
+    const href = slug ? `/main/blog/${slug}` : '#';
 
     return (
         <Link
             href={href}
             className="bg-white rounded-2xl shadow-lg overflow-hidden mb-8 group cursor-pointer flex flex-col h-full block"
-            prefetch={true}
+            // Post pages are rendered fresh on every request (latest view counts),
+            // so don't prefetch: a grid of cards would trigger a server render each.
+            prefetch={false}
         >
             {/* Project Image */}
             <div className="relative h-48 overflow-hidden">
@@ -50,6 +52,7 @@ export default function ProjectSlide({
                     src={img}
                     width={640}
                     height={640}
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                     alt={title}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                     priority={false}

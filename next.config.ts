@@ -24,70 +24,19 @@ const nextConfig: NextConfig = {
     formats: ['image/webp', 'image/avif'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-    minimumCacheTTL: 60,
-  },
-  // Performance optimizations
-  experimental: {
-    optimizePackageImports: ['@radix-ui/react-icons', 'react-icons'],
+    // Strapi upload URLs are content-hashed (a new upload gets a new URL),
+    // so optimized images can be cached for a year.
+    minimumCacheTTL: 31536000,
   },
   // Enable compression
   compress: true,
-  // Security and SEO headers
+  // Security and SEO headers.
+  // Page caching is deliberately left to Next.js: the blog/projects pages are
+  // dynamic (always fresh data and view counts) and the static pages are cached
+  // by the CDN until the next deploy. Don't add Cache-Control rules for pages
+  // or /api here: they would serve stale content.
   async headers() {
     return [
-      // Stale-while-revalidate for blog and project pages
-      {
-        source: '/main/blog/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=60, stale-while-revalidate=3600'
-          },
-          {
-            key: 'CDN-Cache-Control',
-            value: 'public, max-age=60, stale-while-revalidate=3600'
-          },
-          {
-            key: 'Vercel-CDN-Cache-Control',
-            value: 'public, max-age=60, stale-while-revalidate=3600'
-          }
-        ]
-      },
-      {
-        source: '/main/projects',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=60, stale-while-revalidate=3600'
-          },
-          {
-            key: 'CDN-Cache-Control',
-            value: 'public, max-age=60, stale-while-revalidate=3600'
-          },
-          {
-            key: 'Vercel-CDN-Cache-Control',
-            value: 'public, max-age=60, stale-while-revalidate=3600'
-          }
-        ]
-      },
-      // Cache other pages for 48 hours (excluding blog and projects)
-      {
-        source: '/((?!main/blog|main/projects).*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=172800, s-maxage=172800'
-          },
-          {
-            key: 'CDN-Cache-Control',
-            value: 'public, max-age=172800'
-          },
-          {
-            key: 'Vercel-CDN-Cache-Control',
-            value: 'public, max-age=172800'
-          }
-        ]
-      },
       // Global security headers
       {
         source: '/(.*)',
@@ -119,6 +68,19 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()'
+          },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "default-src 'self'; " +
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.rybbit.io https://va.vercel-scripts.com https://vercel.live; " +
+              "style-src 'self' 'unsafe-inline'; " +
+              "font-src 'self'; " +
+              "img-src 'self' data: https: blob:; " +
+              "connect-src 'self' https://app.rybbit.io https://vitals.vercel-insights.com https://vercel.live; " +
+              "frame-ancestors 'none'; " +
+              "object-src 'none'; " +
+              "base-uri 'self';"
           }
         ],
       },

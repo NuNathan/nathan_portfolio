@@ -136,7 +136,6 @@ export default function ApiErrorPage({
             <Link
               href="/"
               className="flex-1 bg-gray-200 text-gray-900 px-6 py-3 rounded-md font-medium hover:bg-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 text-center"
-              prefetch={true}
             >
               Go to Homepage
             </Link>

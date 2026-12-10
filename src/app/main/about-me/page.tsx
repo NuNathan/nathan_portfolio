@@ -106,6 +106,8 @@ export default async function AboutMe() {
                                         className="w-full h-full object-cover rounded-3xl"
                                         width={640}
                                         height={640}
+                                        sizes="(min-width: 640px) 280px, 256px"
+                                        priority
                                         alt={aboutMeData?.headshot?.alternativeText || "Headshot"}
                                     />
                                 ) : (

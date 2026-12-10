@@ -28,21 +28,30 @@ export default function GlobalSpotlight() {
   useEffect(() => {
     if (!isDesktop || typeof window === 'undefined') return;
 
-    const handleMouseMove = (e: MouseEvent) => {
-      const x = e.clientX;
-      const y = e.clientY;
+    // Move with transform (compositor-only, no layout) and at most once per frame.
+    // The CSS transition on transform provides the trailing smoothing.
+    let frameId = 0;
+    let x = 0;
+    let y = 0;
 
-      spotlightRef.current?.animate(
-        {
-          left: `${x-5}px`,
-          top: `${y-5}px`,
-        },
-        { duration: 150, fill: "forwards" }
-      );
+    const handleMouseMove = (e: MouseEvent) => {
+      x = e.clientX - 5;
+      y = e.clientY - 5;
+      if (frameId) return;
+      frameId = requestAnimationFrame(() => {
+        frameId = 0;
+        const el = spotlightRef.current;
+        if (!el) return;
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        el.style.opacity = '1';
+      });
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener("mousemove", handleMouseMove);
+    };
   }, [isDesktop]);
 
   // Listen for title hover events from home page
@@ -118,7 +127,7 @@ export default function GlobalSpotlight() {
   return (
     <span
       ref={spotlightRef}
-      className={`pointer-events-none fixed z-50 ${getSpotlightClasses()} -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-200`}
+      className={`pointer-events-none fixed top-0 left-0 z-50 opacity-0 ${getSpotlightClasses()} -translate-x-1/2 -translate-y-1/2 rounded-full transition-[width,height,background-color,border-color,opacity,transform,translate] duration-200 ease-out will-change-transform`}
       // style={{ border: getSpotlightBorder() }}
     />
   );

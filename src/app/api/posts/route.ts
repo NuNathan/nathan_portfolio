@@ -3,6 +3,9 @@ import { PostsResponse } from '@/api/posts';
 import { getStrapiPosts } from '@/api/strapi';
 import { isTimeoutError, isNetworkError } from '@/utils/api-client';
 
+// Always fresh: new posts and view counts must show up immediately
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
 
@@ -23,7 +26,7 @@ export async function GET(request: NextRequest) {
       sortBy: sortBy as 'latest' | 'oldest' | 'most-viewed' | 'least-viewed'
     });
 
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: NO_STORE });
   } catch (error) {
     console.error('Error fetching posts:', error);
 
@@ -47,6 +50,6 @@ export async function GET(request: NextRequest) {
       }
     };
 
-    return NextResponse.json(emptyData);
+    return NextResponse.json(emptyData, { headers: NO_STORE });
   }
 }

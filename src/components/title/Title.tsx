@@ -51,7 +51,7 @@ const DivWrapper = ({mouseEnter, mouseLeave, hidden, header, subHeader, resumeUr
 
       {/* Custom Buttons */}
       <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center relative z-10">
-        <Link href="/main/projects" prefetch={true}>
+        <Link href="/main/projects">
           <TrackedCustomButton
             type="filled"
             text="Explore My Work"

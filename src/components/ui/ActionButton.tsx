@@ -129,7 +129,6 @@ export default function ActionButton({
           href={href}
           className={buttonClasses}
           style={buttonStyle}
-          prefetch={true}
           onClick={onClick}
         >
           {content}

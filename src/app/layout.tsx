@@ -8,6 +8,7 @@ import AnalyticsErrorBoundary from "@/components/error/AnalyticsErrorBoundary";
 import GlobalErrorHandler from "@/components/error/GlobalErrorHandler";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Analytics } from "@vercel/analytics/next"
+import Script from "next/script";
 import { getOGImageUrl } from "@/api/strapi";
 
 
@@ -129,10 +130,6 @@ export default function RootLayout({
         <meta httpEquiv="X-XSS-Protection" content="1; mode=block" />
         <meta httpEquiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
 
-        {/* Preconnect to external domains for performance */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-
         {/* Structured Data for SEO */}
         <script
           type="application/ld+json"
@@ -142,11 +139,12 @@ export default function RootLayout({
       <body className={openSans.className}>
         {/** Rybbit and Vercel analytics */}
         <AnalyticsErrorBoundary>
-          <script
+          {/* Loaded once the page is idle so analytics never competes with page content */}
+          <Script
             src="https://app.rybbit.io/api/script.js"
             data-site-id="1975"
-            defer
-          ></script>
+            strategy="lazyOnload"
+          />
           <Analytics />
           <SpeedInsights />
         </AnalyticsErrorBoundary>

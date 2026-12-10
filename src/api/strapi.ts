@@ -145,6 +145,20 @@ export function transformPostData(post: any): PostData {
   };
 }
 
+// Fields needed to render a post card. Leaves out the full `content` body,
+// which is ~15KB per post and never shown in lists.
+const POST_CARD_FIELDS = [
+  'title', 'description', 'type', 'views', 'readTime', 'slug', 'demo', 'github',
+  'completionDate', 'publishedAt', 'createdAt', 'updatedAt',
+];
+
+function appendPostCardSelection(queryParams: URLSearchParams) {
+  POST_CARD_FIELDS.forEach((field, i) => queryParams.append(`fields[${i}]`, field));
+  queryParams.append('populate[img][fields][0]', 'url');
+  queryParams.append('populate[skillTags][fields][0]', 'skill');
+  queryParams.append('populate[skillTags][fields][1]', 'mainColour');
+}
+
 // Get posts with filtering, pagination, and sorting
 export async function getStrapiPosts(params: {
   page?: number;
@@ -152,7 +166,6 @@ export async function getStrapiPosts(params: {
   search?: string;
   type?: 'project' | 'blog';
   sortBy?: 'latest' | 'oldest' | 'most-viewed' | 'least-viewed';
-  populate?: string;
 } = {}) {
   const {
     page = 1,
@@ -160,12 +173,11 @@ export async function getStrapiPosts(params: {
     search = '',
     type,
     sortBy = 'latest',
-    populate = '*'
   } = params;
 
   // Build query parameters
   const queryParams = new URLSearchParams();
-  queryParams.append('populate', populate);
+  appendPostCardSelection(queryParams);
   queryParams.append('pagination[page]', page.toString());
   queryParams.append('pagination[pageSize]', pageSize.toString());
 
@@ -229,7 +241,7 @@ export async function getStrapiRelatedPosts(currentSlug: string, tags: PostTag[]
   }
 
   const queryParams = new URLSearchParams();
-  queryParams.append('populate', '*');
+  appendPostCardSelection(queryParams);
   queryParams.append('pagination[page]', '1');
   queryParams.append('pagination[pageSize]', '2');
 

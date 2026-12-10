@@ -49,7 +49,6 @@ export default function TopNavigation({ className = '' }: TopNavigationProps) {
               <Link
                 href="/"
                 className="text-2xl font-bold text-gradient-primary hover:opacity-80 transition-opacity duration-200"
-                prefetch={true}
               >
                 Nathan
               </Link>
@@ -73,7 +72,6 @@ export default function TopNavigation({ className = '' }: TopNavigationProps) {
                           ? 'text-dark-blue bg-light/60 backdrop-blur-sm'
                           : 'text-dark'
                       }`}
-                      prefetch={true}
                     >
                       {item.name}
                     </Link>
@@ -135,7 +133,6 @@ export default function TopNavigation({ className = '' }: TopNavigationProps) {
                       ? 'text-[var(--color-light-blue)] bg-light/60 border-l-4 border-[var(--color-light-blue)]'
                       : 'text-dark hover:text-dark-blue hover:bg-light/40 hover:translate-x-1'
                   }`}
-                  prefetch={true}
                 >
                   {item.name}
                 </Link>

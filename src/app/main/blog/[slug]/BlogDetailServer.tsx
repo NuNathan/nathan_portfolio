@@ -1,7 +1,6 @@
 import SkillTag from "@/components/ui/SkillTag";
 import ActionButton from "@/components/ui/ActionButton";
 import { PostData } from "@/api/posts";
-import { getStrapiRelatedPosts } from "@/api/strapi";
 import ProjectSlide from "@/components/project-slide/ProjectSlide";
 import Image from 'next/image';
 import Link from 'next/link';
@@ -9,10 +8,11 @@ import Link from 'next/link';
 interface BlogDetailServerProps {
   slug: string;
   postData: PostData;
+  relatedPosts: PostData[];
 }
 
 // Server-side only version to avoid hydration issues
-export default async function BlogDetailServer({ slug, postData }: BlogDetailServerProps) {
+export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogDetailServerProps) {
   // Simple breadcrumb - always go back to blog
   const breadcrumbText = 'Blog';
   const backUrl = '/main/blog';
@@ -39,9 +39,6 @@ export default async function BlogDetailServer({ slug, postData }: BlogDetailSer
     content: postData.content || `<p>${postData.description}</p>`,
   };
 
-  // Fetch related posts based on shared tags
-  const relatedPosts = await getStrapiRelatedPosts(slug, postData.tags || []);
-
   return (
     <div className="min-h-screen bg-[#f8f7fc]">
       {/* Breadcrumb Navigation */}
@@ -50,7 +47,6 @@ export default async function BlogDetailServer({ slug, postData }: BlogDetailSer
           <Link
             href={backUrl}
             className="hover:text-blue-600 transition-colors duration-200"
-            prefetch={true}
           >
             {breadcrumbText}
           </Link>

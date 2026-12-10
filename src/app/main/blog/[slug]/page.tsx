@@ -1,7 +1,9 @@
 import BlogDetailServer from './BlogDetailServer';
 import BlogDetailClient from './BlogDetailClient';
 import { PostData } from '@/api/posts';
-import { getOGImageUrl, getStrapiPostBySlug } from '@/api/strapi';
+import { cache } from 'react';
+import { getOGImageUrl, getStrapiPostBySlug as fetchPostBySlug, getStrapiRelatedPosts } from '@/api/strapi';
+import { getAboutMe } from '@/api/aboutMe';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import StructuredData from '@/components/seo/StructuredData';
@@ -11,6 +13,13 @@ import StructuredData from '@/components/seo/StructuredData';
 // Disable all caching for this page
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+// generateMetadata and the page both need the post. cache() makes them share
+// one Strapi request per render (axios calls aren't deduplicated like fetch).
+// The cache only lives for a single request, so every load is still fresh.
+// Kept here, not in @/api/strapi, because that module is also imported by
+// client components and a top-level cache() call would pull axios into the bundle.
+const getStrapiPostBySlug = cache(fetchPostBySlug);
 
 // Helper functions
 async function getPostData(slug: string): Promise<PostData | null> {
@@ -110,7 +119,6 @@ export async function generateStaticParams() {
 // Function to get author headshot from about-me data
 async function getAuthorHeadshot(): Promise<string | null> {
   try {
-    const { getAboutMe } = await import('@/api/aboutMe');
     const response = await getAboutMe();
     const headshot = response.data?.headshot;
     return headshot?.url || null;
@@ -128,9 +136,13 @@ export default async function BlogDetailPage(props: unknown) {
     const post = await getStrapiPostBySlug(slug);
 
     if (post) {
-      // Handle author avatar - if no avatar, try to get the headshot from about-me data
-      if (post.author && (!post.author.avatar || post.author.avatar === '')) {
-        const headshot = await getAuthorHeadshot();
+      // Fetch the author headshot (only if needed) and related posts in parallel
+      const needsHeadshot = !!post.author && (!post.author.avatar || post.author.avatar === '');
+      const [headshot, relatedPosts] = await Promise.all([
+        needsHeadshot ? getAuthorHeadshot() : Promise.resolve(null),
+        getStrapiRelatedPosts(slug, post.tags || []),
+      ]);
+      if (needsHeadshot) {
         post.author.avatar = headshot || '';
       }
 
@@ -155,7 +167,7 @@ export default async function BlogDetailPage(props: unknown) {
         <>
           <StructuredData type={structuredData.type} data={structuredData.data} />
           <BlogDetailClient slug={slug} />
-          <BlogDetailServer slug={slug} postData={postData} />
+          <BlogDetailServer slug={slug} postData={postData} relatedPosts={relatedPosts} />
         </>
       );
     }

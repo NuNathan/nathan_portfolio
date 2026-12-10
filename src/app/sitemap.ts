@@ -23,7 +23,9 @@ async function getAllBlogPosts(): Promise<BlogPost[]> {
 
   try {
     const queryParams = new URLSearchParams({
-      'populate': '*',
+      'fields[0]': 'slug',
+      'fields[1]': 'updatedAt',
+      'fields[2]': 'publishedAt',
       'pagination[pageSize]': MAX_POSTS_FOR_SITEMAP.toString(),
       'sort[0]': 'updatedAt:desc'
     });
