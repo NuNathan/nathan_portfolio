@@ -92,7 +92,7 @@ export default async function Experience() {
 
   return (
     <div className="min-h-screen bg-[#f6f9fc] px-4 sm:px-6 py-8 sm:py-12 mb-24">
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         {/* Header Section */}
         <div className="text-center mb-12 sm:mb-16">
           <p className="text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto px-4">

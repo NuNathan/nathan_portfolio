@@ -1,9 +1,157 @@
-.mobile-offset {
-  left: 32px;
+/* ---------- Career overview (span chart) ---------- */
+
+/* Mobile: each name sits above its bar so nothing is truncated */
+.career-overview {
+  --label-col: 0px;
+}
+
+.career-row {
+  grid-template-columns: 1fr;
+}
+
+.career-row > .career-bar-track {
+  height: 1rem;
+}
+
+@media (min-width: 640px) {
+  .career-overview {
+    --label-col: 11rem;
+  }
+
+  .career-row {
+    grid-template-columns: var(--label-col) 1fr;
+  }
+
+  .career-row > .career-bar-track {
+    height: 100%;
+  }
+}
+
+.career-track {
+  left: var(--label-col);
+}
+
+/* Hovered bar glows a little so it is clear which row is active */
+.career-row:hover .career-bar,
+.career-row:focus-visible .career-bar {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bar-colour) 30%, transparent);
+}
+
+/* Ongoing roles fade out at today instead of ending with a hard cap */
+.career-bar--ongoing {
+  background-image: linear-gradient(
+    to right,
+    var(--bar-colour) 55%,
+    color-mix(in srgb, var(--bar-colour) 20%, transparent)
+  );
+  border-top-right-radius: 2px;
+  border-bottom-right-radius: 2px;
+}
+
+/* ---------- Entries ---------- */
+
+.experience-entry {
+  grid-template-columns: 1.5rem 1fr;
+  column-gap: 1rem;
 }
 
 @media (min-width: 768px) {
-  .mobile-offset {
-    left: 204px;
+  .experience-entry {
+    grid-template-columns: 10.5rem 2.5rem 1fr;
+    column-gap: 1.25rem;
   }
+}
+
+/* The rail runs through every entry, so together they read as one line */
+.experience-rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: #d6e4e2;
+}
+
+.experience-entry:first-child .experience-rail::before {
+  top: 2.6rem;
+}
+
+.experience-entry:last-child .experience-rail::before {
+  bottom: auto;
+  height: 2.6rem;
+}
+
+@media (min-width: 768px) {
+  .experience-entry:first-child .experience-rail::before {
+    top: 3.5rem;
+  }
+
+  .experience-entry:last-child .experience-rail::before {
+    height: 3.5rem;
+  }
+}
+
+.experience-node {
+  position: absolute;
+  top: 2.15rem;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: #145952;
+  box-shadow: 0 0 0 4px var(--color-light);
+}
+
+@media (min-width: 768px) {
+  .experience-node {
+    top: 3.1rem;
+  }
+}
+
+.experience-node--school {
+  background: #f2a93b;
+}
+
+/* Ongoing: a ring around the node, like the open end of the overview bar */
+.experience-node--ongoing {
+  box-shadow:
+    0 0 0 4px var(--color-light),
+    0 0 0 6px #7fd1bd;
+}
+
+/* Entry targeted from the overview gets a soft highlight */
+.experience-entry:target > div:last-child h3 {
+  color: #145952;
+}
+
+/* Bullets: a small teal tick-shaped marker aligned to the first line */
+.experience-bullets > li::before {
+  content: "";
+  position: absolute;
+  left: 0.35rem;
+  top: 0.62rem;
+  width: 0.7rem;
+  height: 0.38rem;
+  border-left: 2.5px solid #2f9c86;
+  border-bottom: 2.5px solid #2f9c86;
+  transform: rotate(-45deg);
+  border-bottom-left-radius: 1px;
+}
+
+/* Impact numbers get a highlighter stroke behind them */
+.metric {
+  padding: 0 0.28em;
+  margin: 0 -0.12em;
+  background: linear-gradient(
+    to top,
+    transparent 0.1em,
+    #ade6d5 0.1em,
+    #ade6d5 0.62em,
+    transparent 0.62em
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }

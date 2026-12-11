@@ -1,0 +1,71 @@
+/* The balls from the home page, at rest: they drop in once and bounce. */
+
+.skills {
+  --ball-scale: 0.8;
+}
+
+@media (min-width: 640px) {
+  .skills {
+    --ball-scale: 1;
+  }
+}
+
+@keyframes skill-drop {
+  0% {
+    transform: translateY(-160px);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  12% {
+    opacity: 1;
+  }
+  52% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  70% {
+    transform: translateY(-22px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  84% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  92% {
+    transform: translateY(-6px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.skill-ball {
+  transition: transform 180ms ease-out;
+}
+
+.skill-ball:hover {
+  transform: translateY(-6px);
+}
+
+.skills--armed .skill-ball {
+  opacity: 0;
+  transform: translateY(-160px);
+}
+
+.skills--dropped .skill-ball {
+  animation: skill-drop 950ms backwards;
+  animation-delay: var(--drop-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-ball,
+  .skill-ball:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .skills--dropped .skill-ball {
+    animation: none;
+  }
+}
