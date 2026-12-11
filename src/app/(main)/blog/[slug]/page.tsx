@@ -52,7 +52,7 @@ function generateKeywords(post: PostData): string[] {
 }
 
 // When the post was written. Not updatedAt/publishedAt: Strapi's view counter
-// updates and republishes the post on every view, so those only say when it
+// used to republish the post on every view, so on older posts those only say when it
 // was last viewed.
 function getPostDate(post: PostData): string | undefined {
   const raw = post.completionDate || post.createdAt;

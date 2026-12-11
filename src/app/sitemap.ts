@@ -16,7 +16,7 @@ interface SitemapPost {
 }
 
 // When a post was written. Not updatedAt/publishedAt: Strapi's view counter
-// updates and republishes a post on every view, so those only say when it was
+// used to republish a post on every view, so on older posts those only say when it was
 // last viewed, and a lastmod that changes constantly is one Google learns to ignore.
 function postDate(post: SitemapPost): Date | undefined {
   const raw = post.completionDate || post.createdAt;

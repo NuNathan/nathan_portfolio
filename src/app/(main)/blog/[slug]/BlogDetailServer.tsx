@@ -145,7 +145,7 @@ export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogD
 
             {/* Rich Text Content */}
             <div
-              className="mb-8 sm:mb-12"
+              className="post-content mb-8 sm:mb-12"
               dangerouslySetInnerHTML={{ __html: content.content }}
               style={{
                 fontSize: '1.125rem',
@@ -185,6 +185,14 @@ export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogD
                   line-height: 1.75;
                   margin-bottom: 1rem;
                   color: #374151;
+                }
+                .post-content a {
+                  color: #2563eb;
+                  text-decoration: none;
+                  transition: color 0.2s;
+                }
+                .post-content a:hover {
+                  color: #1d4ed8;
                 }
               `
             }} />
