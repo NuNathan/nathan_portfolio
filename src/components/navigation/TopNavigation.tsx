@@ -15,10 +15,10 @@ export default function TopNavigation({ className = '' }: TopNavigationProps) {
 
   const navigationItems = [
     { name: 'Nathan', href: '/', isLogo: true },
-    { name: 'Projects', href: '/main/projects' },
-    { name: 'Experience', href: '/main/experience' },
-    { name: 'About', href: '/main/about-me' },
-    { name: 'Blog', href: '/main/blog' },
+    { name: 'Projects', href: '/projects' },
+    { name: 'Experience', href: '/experience' },
+    { name: 'About', href: '/about-me' },
+    { name: 'Blog', href: '/blog' },
   ];
 
   const toggleMobileMenu = () => {

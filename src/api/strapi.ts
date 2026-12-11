@@ -58,7 +58,7 @@ export function trackResumeDownload(location: 'homepage' | 'about-page') {
   const properties = {
     location,
     timestamp: new Date().toISOString(),
-    page: location === 'homepage' ? '/' : '/main/about-me'
+    page: location === 'homepage' ? '/' : '/about-me'
   };
 
   trackUserInteraction(eventName, properties);
@@ -71,7 +71,7 @@ export function trackSocialLinkClick(platform: 'email' | 'linkedin' | 'github', 
     platform,
     location,
     timestamp: new Date().toISOString(),
-    page: '/main/about-me'
+    page: '/about-me'
   };
 
   trackUserInteraction(eventName, properties);
@@ -272,16 +272,5 @@ export async function getStrapiRelatedPosts(currentSlug: string, tags: PostTag[]
   } catch (error) {
     console.error('Error fetching related posts:', error);
     return [];
-  }
-}
-
-// Health check function
-export async function checkStrapiHealth(): Promise<boolean> {
-  try {
-    const response = await strapiGet('/posts?pagination[pageSize]=1');
-    return response.status === 200;
-  } catch (error) {
-    console.error('Strapi health check failed:', error);
-    return false;
   }
 }

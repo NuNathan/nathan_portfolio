@@ -6,10 +6,12 @@ import GlobalSpotlight from "@/components/spotlight/GlobalSpotlight";
 import ErrorBoundary from "@/components/error/ErrorBoundary";
 import AnalyticsErrorBoundary from "@/components/error/AnalyticsErrorBoundary";
 import GlobalErrorHandler from "@/components/error/GlobalErrorHandler";
+import StructuredData from "@/components/seo/StructuredData";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Analytics } from "@vercel/analytics/next"
 import Script from "next/script";
-import { getOGImageUrl } from "@/api/strapi";
+import { getOGImageUrl, transformImageUrl } from "@/api/strapi";
+import { PERSON_ID, SITE_NAME, SITE_URL, TWITTER_HANDLE, WEBSITE_ID } from "@/utils/site";
 
 
 const openSans = Open_Sans({
@@ -17,61 +19,91 @@ const openSans = Open_Sans({
   display: 'swap',
 });
 
-// Helper function for structured data
-function getPersonStructuredData() {
+const SITE_DESCRIPTION = "Portfolio of Nathan Campbell, a software developer and University of Calgary Computer Science graduate. Explore his projects, experience, and technical writing.";
+const SOCIAL_DESCRIPTION = "Software developer and University of Calgary Computer Science graduate building web, mobile, and AI projects with React, TypeScript, and more.";
+const DEFAULT_TITLE = "Nathan Campbell – Software Developer Portfolio";
+
+// Person + WebSite structured data, on every page. Other pages reference the
+// Person by its @id (e.g. as the author of a blog post).
+function getSiteStructuredData() {
+  const headshot = transformImageUrl("/uploads/Headshot_28ebd93e66.JPG");
+
   return {
     "@context": "https://schema.org",
-    "@type": "Person",
-    "name": "Nathan Campbell",
-    "jobTitle": "Computer Science Student",
-    "description": "Passionate Computer Science student crafting innovative digital solutions with React, Vue, and modern web technologies.",
-    "url": "https://nathan.binarybridges.ca",
-    "sameAs": [
-      "https://www.linkedin.com/in/nathan--campbell",
-      "https://github.com/NuNathan"
-    ],
-    "knowsAbout": [
-      "Software Engineering",
-      "Computer Science",
-      "Web Development",
-      "React",
-      "Vue.js",
-      "JavaScript",
-      "TypeScript",
-      "Next.js",
-      "Frontend Development",
-      "Full Stack Development"
-    ],
-    "alumniOf": {
-      "@type": "University Of Calgary",
-      "name": "Computer Science Program"
-    }
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": PERSON_ID,
+        "name": "Nathan Campbell",
+        "url": SITE_URL,
+        "jobTitle": "Software Developer",
+        "description": SOCIAL_DESCRIPTION,
+        // Only an absolute URL is valid here (it's relative if STRAPI_MEDIA_URL is unset)
+        ...(headshot.startsWith("http") ? { "image": headshot } : {}),
+        "sameAs": [
+          "https://www.linkedin.com/in/nathan--campbell",
+          "https://github.com/NuNathan"
+        ],
+        "knowsAbout": [
+          "Software Engineering",
+          "Computer Science",
+          "Web Development",
+          "React",
+          "Vue.js",
+          "JavaScript",
+          "TypeScript",
+          "Next.js",
+          "Frontend Development",
+          "Full Stack Development"
+        ],
+        "alumniOf": {
+          "@type": "CollegeOrUniversity",
+          "name": "University of Calgary",
+          "url": "https://www.ucalgary.ca"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": WEBSITE_ID,
+        "url": SITE_URL,
+        "name": SITE_NAME,
+        "alternateName": "Nathan Campbell Portfolio",
+        "inLanguage": "en",
+        "publisher": { "@id": PERSON_ID }
+      }
+    ]
   };
 }
 
+// Set GOOGLE_SITE_VERIFICATION (the content value of the meta tag Search
+// Console gives you) to verify ownership with a meta tag; otherwise no tag is
+// rendered and verification can be done through DNS instead.
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://nathan.binarybridges.ca'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Nathan Campbell - Computer Science Portfolio",
+    default: DEFAULT_TITLE,
     template: "%s | Nathan Campbell"
   },
-  description: "Nathan Campbell's personal portfolio showcasing computer science projects, technical skills, and professional experience. Passionate Computer Science student crafting innovative digital solutions with React, Vue, and modern web technologies.",
+  description: SITE_DESCRIPTION,
   keywords: [
     "Nathan Campbell",
+    "Software Developer",
     "Software Engineer",
     "Portfolio",
     "React Developer",
     "Vue Developer",
     "Web Development",
-    "Computer Science Student",
+    "Computer Science Graduate",
+    "University of Calgary",
     "Frontend Developer",
     "Full Stack Developer",
     "JavaScript",
     "TypeScript",
-    "Next.js",
-    "Personal Portfolio"
+    "Next.js"
   ],
-  authors: [{ name: "Nathan Campbell" }],
+  authors: [{ name: "Nathan Campbell", url: SITE_URL }],
   creator: "Nathan Campbell",
   publisher: "Nathan Campbell",
   robots: {
@@ -85,35 +117,32 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  // The home page's tags. Other pages replace the whole object with their own
+  // (see utils/metadata.ts), so these only apply to the home page.
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://nathan.binarybridges.ca',
-    siteName: 'Nathan Campbell Portfolio',
-    title: 'Nathan Campbell - Computer Science Portfolio',
-    description: 'Passionate Computer Science student crafting innovative digital solutions with React, Vue, and modern web technologies.',
+    url: '/',
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: SOCIAL_DESCRIPTION,
     images: [
       {
         url: getOGImageUrl('og-image'),
         width: 1200,
         height: 630,
-        alt: 'Nathan Campbell - Software Engineer Portfolio',
+        alt: 'Nathan Campbell – Software Developer Portfolio',
       }
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Nathan Campbell - Computer Science Portfolio',
-    description: 'Passionate Computer Science student crafting innovative digital solutions with React, Vue, and modern web technologies.',
+    title: DEFAULT_TITLE,
+    description: SOCIAL_DESCRIPTION,
     images: [getOGImageUrl('og-image')],
-    creator: '@NRCsme',
+    creator: TWITTER_HANDLE,
   },
-  verification: {
-    google: 'your-google-verification-code',
-  },
-  alternates: {
-    canonical: 'https://nathan.binarybridges.ca',
-  },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   category: 'technology',
 };
 
@@ -131,10 +160,7 @@ export default function RootLayout({
         <meta httpEquiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
 
         {/* Structured Data for SEO */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(getPersonStructuredData()) }}
-        />
+        <StructuredData data={getSiteStructuredData()} />
       </head>
       <body className={openSans.className}>
         {/** Rybbit and Vercel analytics */}

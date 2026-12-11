@@ -1,7 +1,23 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+
+// Whether the ring should switch to its hover style over this element
+const isClickableElement = (element: Element): boolean => {
+  return (
+    element.tagName === 'BUTTON' ||
+    element.tagName === 'A' ||
+    element.closest('button') !== null ||
+    element.closest('a') !== null ||
+    element.classList.contains('cursor-pointer') ||
+    element.getAttribute('role') === 'button' ||
+    (element as HTMLElement).onclick != null ||
+    // Specifically detect project slides
+    element.closest('.group.cursor-pointer') !== null ||
+    (element.classList.contains('group') && element.classList.contains('cursor-pointer'))
+  );
+};
 
 export default function GlobalSpotlight() {
   const spotlightRef = useRef<HTMLSpanElement | null>(null);
@@ -9,6 +25,19 @@ export default function GlobalSpotlight() {
   const [hoveringButton, setHoveringButton] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
   const pathname = usePathname();
+
+  // Last pointer position, to re-check what's under it after a page change
+  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  // Mirrors hoveringButton so per-mousemove updates only re-render on a change
+  const hoveringButtonRef = useRef(false);
+
+  const updateButtonHover = useCallback((target: EventTarget | Element | null) => {
+    const next = target instanceof Element && isClickableElement(target);
+    if (hoveringButtonRef.current !== next) {
+      hoveringButtonRef.current = next;
+      setHoveringButton(next);
+    }
+  }, []);
 
   // Check if we're on desktop (768px and above)
   useEffect(() => {
@@ -35,6 +64,7 @@ export default function GlobalSpotlight() {
     let y = 0;
 
     const handleMouseMove = (e: MouseEvent) => {
+      lastPointRef.current = { x: e.clientX, y: e.clientY };
       x = e.clientX - 5;
       y = e.clientY - 5;
       if (frameId) return;
@@ -66,47 +96,44 @@ export default function GlobalSpotlight() {
     return () => window.removeEventListener('titleHover', handleTitleHover as EventListener);
   }, []);
 
-  // Listen for button hover events globally
+  // Track whether the pointer is over something clickable. This is decided
+  // from whatever is under the pointer on every move, not by pairing
+  // mouseover with mouseout: an element that disappears while hovered (a link
+  // clicked to navigate, cards re-rendered by a search) never gets a
+  // mouseout, which used to leave the ring stuck in its hover style.
   useEffect(() => {
     if (!isDesktop) return;
 
-    const isClickableElement = (element: HTMLElement): boolean => {
-      return (
-        element.tagName === 'BUTTON' ||
-        element.tagName === 'A' ||
-        element.closest('button') !== null ||
-        element.closest('a') !== null ||
-        element.classList.contains('cursor-pointer') ||
-        element.getAttribute('role') === 'button' ||
-        element.onclick !== null ||
-        // Specifically detect project slides
-        element.closest('.group.cursor-pointer') !== null ||
-        (element.classList.contains('group') && element.classList.contains('cursor-pointer'))
-      );
-    };
-
-    const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (isClickableElement(target)) {
-        setHoveringButton(true);
-      }
-    };
-
+    const handlePointer = (e: MouseEvent) => updateButtonHover(e.target);
+    // relatedTarget is null when the pointer leaves the window
     const handleMouseOut = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (isClickableElement(target)) {
-        setHoveringButton(false);
-      }
+      if (!e.relatedTarget) updateButtonHover(null);
     };
 
-    document.addEventListener('mouseover', handleMouseOver);
+    document.addEventListener('mouseover', handlePointer);
+    document.addEventListener('mousemove', handlePointer, { passive: true });
     document.addEventListener('mouseout', handleMouseOut);
 
     return () => {
-      document.removeEventListener('mouseover', handleMouseOver);
+      document.removeEventListener('mouseover', handlePointer);
+      document.removeEventListener('mousemove', handlePointer);
       document.removeEventListener('mouseout', handleMouseOut);
     };
-  }, [isDesktop]);
+  }, [isDesktop, updateButtonHover]);
+
+  // After navigating, the page under a still pointer has changed but no mouse
+  // event fires, so check what's under it now. The home title can't still be
+  // hovered either (its mouseleave never fires once it's gone).
+  useEffect(() => {
+    setHoveringTitle(false);
+    if (!isDesktop) return;
+
+    const frame = requestAnimationFrame(() => {
+      const point = lastPointRef.current;
+      updateButtonHover(point ? document.elementFromPoint(point.x, point.y) : null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, isDesktop, updateButtonHover]);
 
   // Don't render on mobile/tablet
   if (!isDesktop) return null;

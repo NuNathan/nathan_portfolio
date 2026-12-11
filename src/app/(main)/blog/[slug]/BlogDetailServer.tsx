@@ -11,11 +11,20 @@ interface BlogDetailServerProps {
   relatedPosts: PostData[];
 }
 
+// A page should have one <h1>: the post title. Post bodies from Strapi use
+// <h1> for section headings, so render those as <h2>. The data attribute keeps
+// their h1 styling (see the style block below), so they look the same.
+function demoteBodyHeadings(html: string): string {
+  return html
+    .replace(/<h1(?=[\s>])/gi, '<h2 data-heading="h1"')
+    .replace(/<\/h1>/gi, '</h2>');
+}
+
 // Server-side only version to avoid hydration issues
 export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogDetailServerProps) {
   // Simple breadcrumb - always go back to blog
   const breadcrumbText = 'Blog';
-  const backUrl = '/main/blog';
+  const backUrl = '/blog';
 
   // Transform postData to content format
   const content = {
@@ -26,7 +35,7 @@ export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogD
     img: postData.img,
     author: {
       name: postData.author?.name || 'Nathan Campbell',
-      title: postData.author?.title || 'Software Engineering Student',
+      title: postData.author?.title || 'Software Developer',
       avatar: postData.author?.avatar || '/default-avatar.jpg'
     },
     tags: postData.tags || [],
@@ -36,7 +45,7 @@ export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogD
     readTime: postData.readTime || '5 min read',
     links: postData.links,
     slug: postData.slug || slug,
-    content: postData.content || `<p>${postData.description}</p>`,
+    content: demoteBodyHeadings(postData.content || `<p>${postData.description}</p>`),
   };
 
   return (
@@ -146,7 +155,8 @@ export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogD
             />
             <style dangerouslySetInnerHTML={{
               __html: `
-                .mb-8 h1 {
+                .mb-8 h1,
+                .mb-8 h2[data-heading="h1"] {
                   font-size: 2.25rem;
                   font-weight: 700;
                   line-height: 1.2;
@@ -239,7 +249,7 @@ export default function BlogDetailServer({ slug, postData, relatedPosts }: BlogD
               <p className="text-gray-600 mb-4">Check out more posts on the blog page.</p>
               <ActionButton
                 variant="primary"
-                href="/main/blog"
+                href="/blog"
                 size="md"
               >
                 View All Posts

@@ -20,6 +20,14 @@ export default function Error({
     const message = error.message.toLowerCase();
     const stack = error.stack?.toLowerCase() || '';
 
+    // Errors thrown while rendering on the server arrive with a digest and,
+    // in production, a generic message. On this site those are Strapi failures
+    // (pages throw when their content can't be loaded), so show the
+    // connection-error page.
+    if (error.digest) {
+      return 'api';
+    }
+
     // API/Network errors
     if (message.includes('fetch') || message.includes('network') ||
         message.includes('econnrefused') || message.includes('timeout') ||

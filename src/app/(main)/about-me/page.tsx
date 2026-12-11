@@ -1,48 +1,29 @@
 import { getAboutMe } from "@/api/aboutMe";
-import { getOGImageUrl } from "@/api/strapi";
 import TrackedContactCard from "@/components/ui/TrackedContactCard";
 import SkillTag from "@/components/ui/SkillTag";
 import Image from 'next/image';
-import { Metadata } from 'next';
+import { pageMetadata } from "@/utils/metadata";
 
-export const metadata: Metadata = {
-  title: "About Nathan Campbell - Computer Science Student",
-  description: "Learn about Nathan Campbell, a passionate Computer Science student with expertise in React, Vue, and modern web technologies. Discover his journey, skills, and passion for creating innovative digital solutions.",
+export const metadata = pageMetadata({
+  title: "About Me – Software Developer",
+  description: "Get to know Nathan Campbell, a software developer and University of Calgary Computer Science graduate: his background, skills, resume, and how to get in touch.",
+  path: "/about-me",
+  type: "profile",
+  ogImage: "about-og-image",
+  ogImageAlt: "About Nathan Campbell",
   keywords: [
     "Nathan Campbell",
     "About",
-    "Computer Science Student",
+    "Software Developer",
+    "Computer Science Graduate",
+    "University of Calgary",
     "React Developer",
-    "Vue Developer",
     "Web Development",
-    "Personal Story",
     "Technical Skills",
+    "Resume",
     "Contact Information"
   ],
-  openGraph: {
-    title: "About Nathan Campbell - Computer Science Student",
-    description: "Learn about Nathan Campbell, a passionate Computer Science student with expertise in React, Vue, and modern web technologies.",
-    url: "https://nathan.binarybridges.ca/main/about-me",
-    type: "profile",
-    images: [
-      {
-        url: getOGImageUrl("about-og-image"),
-        width: 1200,
-        height: 630,
-        alt: "Nathan Campbell - About Page",
-      }
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About Nathan Campbell - Computer Science Student",
-    description: "Learn about Nathan Campbell, a passionate Computer Science student with expertise in React, Vue, and modern web technologies.",
-    images: [getOGImageUrl("about-og-image")],
-  },
-  alternates: {
-    canonical: "https://nathan.binarybridges.ca/main/about-me",
-  },
-};
+});
 
 // Helper function to render skill tags with fallback
 function renderSkillTags(skillTags?: any[]) {
@@ -68,13 +49,16 @@ function renderSkillTags(skillTags?: any[]) {
 }
 
 export default async function AboutMe() {
-    let aboutMeData = null;
+    const response = await getAboutMe();
+    const aboutMeData = response?.data;
 
-    try {
-        const response = await getAboutMe();
-        aboutMeData = response?.data;
-    } catch (error) {
-        console.error("Failed to fetch about-me data:", error);
+    // getAboutMe returns no data when Strapi can't be reached. This page is
+    // prerendered at deploy time, so rendering the placeholders below (e.g. a
+    // fake email address) with a 200 would get them indexed. Throwing fails the
+    // build instead, or gives a 500 at runtime; error.tsx shows visitors the
+    // connection-error page.
+    if (!aboutMeData) {
+        throw new Error("Strapi unavailable: about-me content could not be loaded");
     }
 
     return (

@@ -28,7 +28,8 @@ const DivWrapper = ({mouseEnter, mouseLeave, hidden, header, subHeader, resumeUr
         }}
       />
 
-      <div
+      {/* The home page's main heading (a block element like the div it replaced) */}
+      <h1
         className="text-gradient-title text-[40px] sm:text-[60px] md:text-[75px] lg:text-[90px] leading-[1.1] text-center relative z-10"
         onMouseEnter={mouseEnter}
         onMouseLeave={mouseLeave}
@@ -51,7 +52,7 @@ const DivWrapper = ({mouseEnter, mouseLeave, hidden, header, subHeader, resumeUr
 
       {/* Custom Buttons */}
       <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center relative z-10">
-        <Link href="/main/projects">
+        <Link href="/projects">
           <TrackedCustomButton
             type="filled"
             text="Explore My Work"

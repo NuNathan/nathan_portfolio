@@ -54,62 +54,51 @@ type ExperiencePageResponse = {
   meta: object;
 };
 
+// Throws if Strapi can't be reached or returns no content, rather than
+// returning an empty page: the experience page is prerendered at deploy time,
+// and an empty timeline served with a 200 would be what Google indexes.
 export async function getExperiencePage() {
-  try {
-    const response = await strapiGet('/experience-page?populate[experiences][populate]=content&populate[skill_categories][populate]=skills');
+  const response = await strapiGet('/experience-page?populate[experiences][populate]=content&populate[skill_categories][populate]=skills');
 
-    const data: ExperiencePageResponse = response.data;
+  const data: ExperiencePageResponse = response.data;
 
-    if (data?.data) {
-      // Transform experiences for Timeline component
-      const transformedExperiences = data.data.experiences?.map((item: ExperienceItem) => {
-        // Extract content from the nested content array
-        const content = item.content?.[0];
-
-        return {
-          type: item.type,
-          startDate: item.startDate,
-          endDate: item.endDate,
-          current: item.current,
-          description: item.description,
-          // Job-specific fields
-          title: content?.title,
-          company: content?.company,
-          location: content?.location,
-          // School-specific fields
-          school: content?.school,
-          degree: content?.degree,
-          gpa: content?.gpa?.toString(),
-        };
-      }) || [];
-
-      // Transform skill categories for TechnicalSkills component
-      const transformedSkillCategories = data.data.skill_categories?.map((category: SkillCategory) => ({
-        category: category.category,
-        icon: category.Icon,
-        color: category.color,
-        skills: category.skills || [],
-      })) || [];
-
-      return {
-        subHeader: data.data.subHeader,
-        experiences: transformedExperiences,
-        skillCategories: transformedSkillCategories,
-      };
-    }
-
-    return {
-      subHeader: "My professional journey through software development and education",
-      experiences: [],
-      skillCategories: [],
-    };
-  } catch (error) {
-    console.error('Error fetching experience page:', error);
-    return {
-      subHeader: "My professional journey through software development and education",
-      experiences: [],
-      skillCategories: [],
-    };
+  if (!data?.data) {
+    throw new Error('Strapi returned no experience page content');
   }
-}
 
+  // Transform experiences for Timeline component
+  const transformedExperiences = data.data.experiences?.map((item: ExperienceItem) => {
+    // Extract content from the nested content array
+    const content = item.content?.[0];
+
+    return {
+      type: item.type,
+      startDate: item.startDate,
+      endDate: item.endDate,
+      current: item.current,
+      description: item.description,
+      // Job-specific fields
+      title: content?.title,
+      company: content?.company,
+      location: content?.location,
+      // School-specific fields
+      school: content?.school,
+      degree: content?.degree,
+      gpa: content?.gpa?.toString(),
+    };
+  }) || [];
+
+  // Transform skill categories for TechnicalSkills component
+  const transformedSkillCategories = data.data.skill_categories?.map((category: SkillCategory) => ({
+    category: category.category,
+    icon: category.Icon,
+    color: category.color,
+    skills: category.skills || [],
+  })) || [];
+
+  return {
+    subHeader: data.data.subHeader,
+    experiences: transformedExperiences,
+    skillCategories: transformedSkillCategories,
+  };
+}

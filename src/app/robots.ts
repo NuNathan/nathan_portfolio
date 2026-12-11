@@ -1,25 +1,18 @@
 import { MetadataRoute } from 'next'
+import { absoluteUrl } from '@/utils/site'
 
+// Keep the blocked lists in sync with src/middleware.ts, which turns these
+// crawlers away with a 403 in case they ignore robots.txt.
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      // Allow major search engines
-      {
-        userAgent: ['Googlebot', 'Bingbot', 'Slurp', 'DuckDuckBot', 'Baiduspider', 'YandexBot'],
-        allow: ['/', '/_next/static/'],
-        disallow: ['/api/', '/test-*', '/_next/image/', '/admin/'],
-      },
-      // Allow social media crawlers
-      {
-        userAgent: ['facebookexternalhit', 'Twitterbot', 'LinkedInBot'],
-        allow: ['/', '/_next/static/'],
-        disallow: ['/api/', '/test-*', '/_next/image/', '/admin/'],
-      },
-      // Block AI training crawlers and scrapers
+      // Block AI training crawlers and AI search/answer bots.
+      // (Google-Extended only controls Gemini training; it doesn't affect
+      // Google Search or AI Overviews, which use Googlebot.)
       {
         userAgent: [
           'GPTBot',
-          'ChatGPT-User', 
+          'ChatGPT-User',
           'CCBot',
           'anthropic-ai',
           'Claude-Web',
@@ -35,7 +28,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
         disallow: '/',
       },
-      // Block common scrapers and aggressive crawlers
+      // Block SEO-tool crawlers, scrapers and archivers
       {
         userAgent: [
           'SemrushBot',
@@ -54,14 +47,15 @@ export default function robots(): MetadataRoute.Robots {
         ],
         disallow: '/',
       },
-      // Default rule for unidentified bots
+      // Everyone else, including Googlebot, Bingbot and social link previews.
+      // Only the API is off limits; pages, scripts and images (/_next/static,
+      // /_next/image) must stay crawlable so Google can render pages and index images.
       {
         userAgent: '*',
-        allow: ['/', '/_next/static/'],
-        disallow: ['/api/', '/test-*', '/_next/image/', '/admin/'],
-        crawlDelay: 10,
+        allow: '/',
+        disallow: '/api/',
       },
     ],
-    sitemap: 'https://nathan.binarybridges.ca/sitemap.xml',
+    sitemap: absoluteUrl('/sitemap.xml'),
   }
 }

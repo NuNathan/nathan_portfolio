@@ -46,7 +46,7 @@ export default function NotFound() {
             Go Home
           </Link>
           <Link
-            href="/main/projects"
+            href="/projects"
             className="flex-1 bg-gray-200 text-gray-900 px-6 py-3 rounded-md font-medium hover:bg-gray-300 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 text-center"
           >
             View Projects
@@ -60,19 +60,19 @@ export default function NotFound() {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link
-              href="/main/about-me"
+              href="/about-me"
               className="text-blue-600 hover:text-blue-800 text-sm font-medium"
             >
               About Me
             </Link>
             <Link
-              href="/main/experience"
+              href="/experience"
               className="text-blue-600 hover:text-blue-800 text-sm font-medium"
             >
               Experience
             </Link>
             <Link
-              href="/main/blog"
+              href="/blog"
               className="text-blue-600 hover:text-blue-800 text-sm font-medium"
             >
               Blog

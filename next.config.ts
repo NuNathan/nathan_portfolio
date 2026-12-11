@@ -115,12 +115,25 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/portfolio',
-        destination: '/main/projects',
+        destination: '/projects',
         permanent: true,
       },
       {
         source: '/contact',
-        destination: '/main/about-me',
+        destination: '/about-me',
+        permanent: true,
+      },
+      // Pages used to live under /main (e.g. /main/blog/<slug>). Permanent
+      // redirects keep old links, bookmarks and search results working and
+      // tell search engines to move their index to the new URLs.
+      {
+        source: '/main',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/main/:path*',
+        destination: '/:path*',
         permanent: true,
       }
     ]

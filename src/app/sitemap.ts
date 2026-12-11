@@ -1,114 +1,109 @@
 import { MetadataRoute } from 'next'
-import axios from 'axios'
+import { strapiGet } from '@/utils/api-client'
+import { absoluteUrl } from '@/utils/site'
 
-// Configuration
-const STRAPI_URL = process.env.STRAPI_API_URL;
-const STRAPI_TOKEN = process.env.STRAPI_TOKEN;
-const BASE_URL = 'https://nathan.binarybridges.ca';
-const MAX_POSTS_FOR_SITEMAP = 100;
+// Regenerate at most once an hour, so new posts appear without a redeploy.
+// (Without this the sitemap is built once at deploy time.)
+export const revalidate = 3600;
 
-// Type for blog post data
-interface BlogPost {
+const PAGE_SIZE = 100; // Strapi's default maximum page size
+
+interface SitemapPost {
   slug?: string;
-  updatedAt?: string;
-  publishedAt?: string;
+  type?: 'project' | 'blog';
+  completionDate?: string;
+  createdAt?: string;
 }
 
-// Function to fetch all blog posts for sitemap
-async function getAllBlogPosts(): Promise<BlogPost[]> {
-  if (!STRAPI_URL || !STRAPI_TOKEN) {
-    console.warn('Sitemap: Missing Strapi configuration, skipping blog posts');
-    return [];
-  }
+// When a post was written. Not updatedAt/publishedAt: Strapi's view counter
+// updates and republishes a post on every view, so those only say when it was
+// last viewed, and a lastmod that changes constantly is one Google learns to ignore.
+function postDate(post: SitemapPost): Date | undefined {
+  const raw = post.completionDate || post.createdAt;
+  return raw ? new Date(raw) : undefined;
+}
 
-  try {
-    const queryParams = new URLSearchParams({
+function latest(dates: Array<Date | undefined>): Date | undefined {
+  const valid = dates.filter((d): d is Date => d instanceof Date && !isNaN(d.getTime()));
+  return valid.length ? new Date(Math.max(...valid.map(d => d.getTime()))) : undefined;
+}
+
+function toDate(value: unknown): Date | undefined {
+  return typeof value === 'string' ? new Date(value) : undefined;
+}
+
+async function getAllPosts(): Promise<SitemapPost[]> {
+  const posts: SitemapPost[] = [];
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams({
       'fields[0]': 'slug',
-      'fields[1]': 'updatedAt',
-      'fields[2]': 'publishedAt',
-      'pagination[pageSize]': MAX_POSTS_FOR_SITEMAP.toString(),
-      'sort[0]': 'updatedAt:desc'
+      'fields[1]': 'type',
+      'fields[2]': 'completionDate',
+      'fields[3]': 'createdAt',
+      'pagination[page]': String(page),
+      'pagination[pageSize]': String(PAGE_SIZE),
     });
+    const response = await strapiGet(`/posts?${params.toString()}`);
+    posts.push(...(response.data?.data || []));
+    const pageCount = response.data?.meta?.pagination?.pageCount ?? 1;
+    if (page >= pageCount) return posts;
+  }
+}
 
-    const response = await axios.get(`${STRAPI_URL}/posts?${queryParams.toString()}`, {
-      headers: {
-        Authorization: `Bearer ${STRAPI_TOKEN}`,
-      },
-      timeout: 5000, // Reduced timeout for faster failure
-    });
+// Last edit of a Strapi single type (these aren't touched by the view counter).
+// Related entries count too: editing a job updates the experience entry, not
+// the experience page.
+async function getSingleTypeUpdatedAt(endpoint: string): Promise<Date | undefined> {
+  const response = await strapiGet(endpoint);
+  const data = response.data?.data;
+  if (!data) return undefined;
+  const related = Object.values(data)
+    .filter(Array.isArray)
+    .flat()
+    .map((entry: any) => toDate(entry?.updatedAt));
+  return latest([toDate(data.updatedAt), ...related]);
+}
 
-    if (response.status !== 200) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const posts = response.data?.data || [];
-    console.log(`Sitemap: Successfully fetched ${posts.length} blog posts`);
-    return posts;
+// A failed lookup leaves lastmod out (it's optional) rather than failing the
+// whole sitemap or guessing a date.
+async function settle<T>(promise: Promise<T>, label: string): Promise<T | undefined> {
+  try {
+    return await promise;
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      console.warn(`Sitemap: API error - ${error.code || error.response?.status}: ${error.message}`);
-    } else {
-      console.warn('Sitemap: Unexpected error fetching blog posts:', error);
-    }
-    return [];
+    console.warn(`Sitemap: could not load ${label}:`, error instanceof Error ? error.message : error);
+    return undefined;
   }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const currentDate = new Date().toISOString();
+  const [posts, homeUpdated, aboutUpdated, experienceUpdated] = await Promise.all([
+    settle(getAllPosts(), 'posts'),
+    settle(getSingleTypeUpdatedAt('/home-page?fields[0]=updatedAt'), 'home page'),
+    settle(getSingleTypeUpdatedAt('/about-me?fields[0]=updatedAt'), 'about page'),
+    settle(getSingleTypeUpdatedAt(
+      '/experience-page?fields[0]=updatedAt' +
+      '&populate[experiences][fields][0]=updatedAt' +
+      '&populate[skill_categories][fields][0]=updatedAt'
+    ), 'experience page'),
+  ]);
 
-  // Static pages configuration - these always work
-  const staticPages: MetadataRoute.Sitemap = [
-    {
-      url: BASE_URL,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 1,
-    },
-    {
-      url: `${BASE_URL}/main/about-me`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.9,
-    },
-    {
-      url: `${BASE_URL}/main/projects`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    {
-      url: `${BASE_URL}/main/experience`,
-      lastModified: currentDate,
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${BASE_URL}/main/blog`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
+  const postList = (posts || []).filter(
+    (post): post is SitemapPost & { slug: string } => typeof post.slug === 'string' && post.slug.length > 0
+  );
+
+  // The listing pages change when a post is added
+  const blogUpdated = latest(postList.map(postDate));
+  const projectsUpdated = latest(postList.filter(post => post.type === 'project').map(postDate));
+
+  const entry = (path: string, lastModified?: Date): MetadataRoute.Sitemap[number] =>
+    lastModified ? { url: absoluteUrl(path), lastModified } : { url: absoluteUrl(path) };
+
+  return [
+    entry('/', homeUpdated),
+    entry('/about-me', aboutUpdated),
+    entry('/projects', projectsUpdated),
+    entry('/experience', experienceUpdated),
+    entry('/blog', blogUpdated),
+    ...postList.map(post => entry(`/blog/${post.slug}`, postDate(post))),
   ];
-
-  try {
-    // Try to get dynamic blog posts, but don't fail if it doesn't work
-    const blogPosts = await getAllBlogPosts();
-    const blogPostPages: MetadataRoute.Sitemap = blogPosts
-      .filter((post): post is BlogPost & { slug: string } =>
-        Boolean(post.slug && typeof post.slug === 'string')
-      )
-      .map((post) => ({
-        url: `${BASE_URL}/main/blog/${post.slug}`,
-        lastModified: post.updatedAt || post.publishedAt || currentDate,
-        changeFrequency: 'monthly' as const,
-        priority: 0.7,
-      }));
-
-    console.log(`Sitemap: Generated ${staticPages.length} static pages and ${blogPostPages.length} blog post pages`);
-    return [...staticPages, ...blogPostPages];
-  } catch (error) {
-    console.warn('Sitemap: Failed to fetch dynamic content, returning static pages only:', error);
-    return staticPages;
-  }
 }

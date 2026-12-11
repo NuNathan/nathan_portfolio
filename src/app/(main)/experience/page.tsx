@@ -1,51 +1,29 @@
 import Timeline from "@/components/experience/Timeline";
 import { getExperiencePage } from "@/api/experiences";
-import { getOGImageUrl } from "@/api/strapi";
 import TechnicalSkills from "@/components/technical-skills/TechnicalSkills";
-import { Metadata } from 'next';
+import { pageMetadata } from "@/utils/metadata";
 
-export const metadata: Metadata = {
-  title: "Experience - Nathan Campbell's Professional Journey",
-  description: "Discover Nathan Campbell's professional experience, education, and technical skills in Computer Science. View his career timeline, educational background, and expertise in modern web technologies.",
+export const metadata = pageMetadata({
+  title: "Work Experience & Technical Skills",
+  description: "Nathan Campbell's career timeline: software development roles, internships, and a University of Calgary Computer Science degree, plus his technical skills.",
+  path: "/experience",
+  ogImage: "experience-og-image",
+  ogImageAlt: "Nathan Campbell – Professional Experience",
   keywords: [
     "Nathan Campbell Experience",
-    "Computer Science Experience",
+    "Software Developer Experience",
     "Professional Timeline",
     "Education Background",
+    "University of Calgary",
     "Technical Skills",
-    "Career Journey",
     "Work Experience",
     "Software Development Skills",
     "Programming Experience",
-    "Professional Development"
+    "Internships"
   ],
-  openGraph: {
-    title: "Experience - Nathan Campbell's Professional Journey",
-    description: "Discover Nathan Campbell's professional experience, education, and technical skills in Computer Science.",
-    url: "https://nathan.binarybridges.ca/main/experience",
-    type: "website",
-    images: [
-      {
-        url: getOGImageUrl("experience-og-image"),
-        width: 1200,
-        height: 630,
-        alt: "Nathan Campbell - Professional Experience",
-      }
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Experience - Nathan Campbell's Professional Journey",
-    description: "Discover Nathan Campbell's professional experience, education, and technical skills in Computer Science.",
-    images: [getOGImageUrl("experience-og-image")],
-  },
-  alternates: {
-    canonical: "https://nathan.binarybridges.ca/main/experience",
-  },
-};
+});
 
-// Default data structure with proper typing
-const defaultPageData: {
+type ExperiencePageData = {
   subHeader: string;
   experiences: Array<{
     type: 'job' | 'school';
@@ -75,20 +53,12 @@ const defaultPageData: {
       publishedAt: string;
     }>;
   }>;
-} = {
-  subHeader: "My professional journey through software development and education",
-  experiences: [],
-  skillCategories: []
 };
 
 export default async function Experience() {
-  let pageData = defaultPageData;
-
-  try {
-    pageData = await getExperiencePage();
-  } catch (error) {
-    console.error("Failed to fetch experience page data:", error);
-  }
+  // Throws if Strapi can't be reached, so an empty timeline is never
+  // prerendered and indexed (see getExperiencePage).
+  const pageData: ExperiencePageData = await getExperiencePage();
 
   return (
     <div className="min-h-screen bg-[#f6f9fc] px-4 sm:px-6 py-8 sm:py-12 mb-24">

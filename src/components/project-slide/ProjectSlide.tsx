@@ -36,7 +36,7 @@ export default function ProjectSlide({
     readTime,
     slug,
 }: ProjectSlideProps) {
-    const href = slug ? `/main/blog/${slug}` : '#';
+    const href = slug ? `/blog/${slug}` : '#';
 
     return (
         <Link

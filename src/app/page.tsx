@@ -1,8 +1,12 @@
 import HomeClient from "./HomeClient";
 import { getHomePage } from "@/api/homePage";
-import { checkStrapiHealth } from "@/api/strapi";
 import ErrorBoundary from "@/components/error/ErrorBoundary";
-import ApiErrorPage from "@/components/error/ApiErrorPage";
+import { Metadata } from "next";
+
+// Title, description and social tags come from the root layout's defaults.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 // Helper function to check if data is fallback
 function isFallbackData(data: any): boolean {
@@ -10,38 +14,23 @@ function isFallbackData(data: any): boolean {
 }
 
 export default async function Home() {
-  try {
-    const homePageData = await getHomePage();
+  const homePageData = await getHomePage();
 
-    // Check if we got fallback data (indicates API issues)
-    if (isFallbackData(homePageData.data)) {
-      // Double-check API health before showing error
-      const apiHealthy = await checkStrapiHealth();
-
-      if (!apiHealthy) {
-        return (
-          <ApiErrorPage
-            title="Portfolio Temporarily Unavailable"
-            message="We're experiencing connectivity issues with our content management system. The portfolio will be back online shortly."
-          />
-        );
-      }
-    }
-
-    return (
-      <ErrorBoundary>
-        <div className="relative h-screen overflow-hidden">
-          <HomeClient homePageData={homePageData} />
-        </div>
-      </ErrorBoundary>
-    );
-  } catch (error) {
-    console.error('Critical error in Home page:', error);
-    return (
-      <ApiErrorPage
-        title="Portfolio Temporarily Unavailable"
-        message="We're experiencing technical difficulties. Please try refreshing the page or come back in a few minutes."
-      />
-    );
+  // getHomePage returns placeholder content when Strapi can't be reached.
+  // Don't render it (or an error message) with a 200: this page is prerendered
+  // at deploy time, so whatever it renders is what Google indexes until the
+  // next deploy. Throwing fails the build instead (the current deployment
+  // stays live), and at runtime gives a 500, which crawlers treat as
+  // temporary. Visitors see the connection-error page from error.tsx.
+  if (isFallbackData(homePageData.data)) {
+    throw new Error('Strapi unavailable: home page content could not be loaded');
   }
+
+  return (
+    <ErrorBoundary>
+      <div className="relative h-screen overflow-hidden">
+        <HomeClient homePageData={homePageData} />
+      </div>
+    </ErrorBoundary>
+  );
 }

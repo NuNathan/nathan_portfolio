@@ -14,7 +14,7 @@ export default function CallToAction() {
 
                 <ActionButton
                     variant="custom"
-                    href="/main/about-me"
+                    href="/about-me"
                     size="lg"
                     customBackground="white"
                     className="!text-dark-blue font-semibold"
