@@ -67,7 +67,7 @@ export async function getHomePage(): Promise<HomePageResponse> {
           alternativeText: "Resume",
           caption: "Resume",
           size: 0,
-          url: "https://positive-life-875d223e2a.media.strapiapp.com/Master_Resume_website_66f649901d.pdf",
+          url: transformImageUrl("/uploads/Master_Resume_website_66f649901d.pdf"),
           previewUrl: null,
         },
         skillTags: [

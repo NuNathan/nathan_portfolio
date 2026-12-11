@@ -88,17 +88,32 @@ export function transformImageUrl(url: string | undefined): string {
   return `${STRAPI_MEDIA_URL.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
 }
 
+// Rich-text bodies reference Strapi uploads by relative path (/uploads/...),
+// like media fields do. Rendered on this site those would resolve against our
+// own origin, so prefix them with the Strapi media URL, as transformImageUrl
+// does for media fields. Only src/srcset values are touched, not body text.
+const MEDIA_ATTRIBUTE = /\b(src|srcset)="([^"]*)"/g;
+const RELATIVE_UPLOAD = /(^|[\s,])\/uploads\//g;
+
+function resolveContentMediaUrls(html: string | undefined): string | undefined {
+  if (!html || !STRAPI_MEDIA_URL) return html;
+  const base = `${STRAPI_MEDIA_URL.replace(/\/$/, '')}/uploads/`;
+  return html.replace(MEDIA_ATTRIBUTE, (_, attr, value) =>
+    `${attr}="${value.replace(RELATIVE_UPLOAD, `$1${base}`)}"`
+  );
+}
+
 // Get OG image from Strapi
 export function getOGImageUrl(imageName: string): string {
   const imageMap: Record<string, string> = {
-    'og-image': 'https://positive-life-875d223e2a.media.strapiapp.com/og_image_1_64f9a75edb.jpg',
-    'projects-og-image': 'https://positive-life-875d223e2a.media.strapiapp.com/og_image_1_baa82deb4b.jpg',
-    'about-og-image': 'https://positive-life-875d223e2a.media.strapiapp.com/about_og_image_c74df545d3.jpg',
-    'experience-og-image': 'https://positive-life-875d223e2a.media.strapiapp.com/experience_og_image_25aa6e0927.jpg',
-    'blog-og-image': 'https://positive-life-875d223e2a.media.strapiapp.com/blog_og_image_c3b6e1cd9a.jpg',
+    'og-image': '/uploads/og_image_1_64f9a75edb.jpg',
+    'projects-og-image': '/uploads/og_image_1_baa82deb4b.jpg',
+    'about-og-image': '/uploads/about_og_image_c74df545d3.jpg',
+    'experience-og-image': '/uploads/experience_og_image_25aa6e0927.jpg',
+    'blog-og-image': '/uploads/blog_og_image_c3b6e1cd9a.jpg',
   };
 
-  return imageMap[imageName] || imageMap['og-image'];
+  return transformImageUrl(imageMap[imageName] || imageMap['og-image']);
 }
 
 // Transform post data from Strapi response
@@ -140,7 +155,7 @@ export function transformPostData(post: any): PostData {
     publishedAt: post.publishedAt,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
-    content: post.content,
+    content: resolveContentMediaUrls(post.content),
     seoKeywords: post.seoKeywords || undefined
   };
 }

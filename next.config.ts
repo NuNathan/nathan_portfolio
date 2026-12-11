@@ -1,21 +1,20 @@
 import type { NextConfig } from "next";
 
+// Where Strapi serves uploads (e.g. https://strapi-lr2l4wdm.binarybridges.ca in
+// production, http://localhost:1339 locally). next/image may only optimize
+// images from this host.
+const strapiMedia = process.env.STRAPI_MEDIA_URL ? new URL(process.env.STRAPI_MEDIA_URL) : null;
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'positive-life-875d223e2a.media.strapiapp.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'strapi-lr2l4wdm.binarybridges.ca',
-      },
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '1339',
-      },
+      ...(strapiMedia
+        ? [{
+            protocol: strapiMedia.protocol.replace(':', '') as 'http' | 'https',
+            hostname: strapiMedia.hostname,
+            port: strapiMedia.port,
+          }]
+        : []),
       {
         protocol: 'https',
         hostname: 'nathan.binarybridges.ca',
@@ -76,7 +75,9 @@ const nextConfig: NextConfig = {
               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.rybbit.io https://va.vercel-scripts.com https://vercel.live; " +
               "style-src 'self' 'unsafe-inline'; " +
               "font-src 'self'; " +
-              "img-src 'self' data: https: blob:; " +
+              // Post bodies load images straight from Strapi. Any https host is
+              // already allowed; a plain-http Strapi (local dev) must be listed.
+              `img-src 'self' data: https: blob:${strapiMedia?.protocol === 'http:' ? ` ${strapiMedia.origin}` : ''}; ` +
               "connect-src 'self' https://app.rybbit.io https://vitals.vercel-insights.com https://vercel.live; " +
               "frame-ancestors 'none'; " +
               "object-src 'none'; " +

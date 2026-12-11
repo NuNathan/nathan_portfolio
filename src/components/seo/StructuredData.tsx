@@ -1,4 +1,5 @@
 import React from 'react';
+import { transformImageUrl } from '@/api/strapi';
 
 interface StructuredDataProps {
   type: 'person' | 'website' | 'article' | 'portfolio';
@@ -41,7 +42,7 @@ export default function StructuredData({ type, data }: StructuredDataProps) {
             "name": "Computer Science Program"
           },
           "email": data.email,
-          "image": data.image || "https://positive-life-875d223e2a.media.strapiapp.com/Headshot_28ebd93e66.JPG"
+          "image": data.image || transformImageUrl("/uploads/Headshot_28ebd93e66.JPG")
         };
 
       case 'website':
